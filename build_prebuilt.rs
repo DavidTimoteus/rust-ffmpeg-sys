@@ -127,7 +127,13 @@ fn install(url: &str, key: &str, dist: &Path) -> io::Result<()> {
     };
 
     fs::create_dir_all(dist)?;
+    // PATCH FORK (6 Des 2026, audit ClipVid §3.2): VM memblokir syscall chown
+    // bahkan untuk root (tanpa CAP_CHOWN). Tarball prebuilt menyimpan uid/gid
+    // 1001; tanpa --no-same-owner, tar gagal EPERM walau semua file berhasil
+    // diekstrak -> build script jatuh ke compile-from-source -> configure
+    // gagal (nasm tidak ada). --no-same-owner membuat ekstraksi berhasil.
     let unpacked = run(Command::new("tar")
+        .arg("--no-same-owner")
         .arg("-xzf")
         .arg(&archive)
         .arg("-C")
